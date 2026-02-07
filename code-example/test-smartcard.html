@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>ThaiSysWeb SmartCard Demo</title>
+</head>
+
+<body>
+	<h2>เรียกอ่านบัตรประชาชน (thaisysweb://readSmartCard)</h2>
+
+	<button onclick="openSmartCard(false,'get')">อ่านบัตร (ไม่เอารูป) แบบ get </button>
+	<button onclick="openSmartCard(false,'post')">อ่านบัตร (ไม่เอารูป) แบบ post</button>
+	<button onclick="openSmartCard(true,'get')">อ่านบัตร (รวมรูป)</button>
+
+	<p>
+		thaisysweb://readSmartCard?callback={url_callback}&img_require=true|false&callback_type=get|post&state={ramdomuuID}
+	</p>
+
+	<h3>Params ที่ส่งไป</h3>
+	<pre id="paramsOutput" style="background:#f5f5f5;padding:10px;"></pre>
+
+	<script>
+		const ANDROID_PACKAGE = "com.thaisysweb.app2";
+
+		function uuidv4() {
+			return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+				const r = Math.random() * 16 | 0;
+				const v = c === 'x' ? r : (r & 0x3 | 0x8);
+				return v.toString(16);
+			});
+		}
+
+		function openSmartCard(imgRequire, callback_type) {
+			const state=uuidv4();
+			const callbackUrl = new URL("thaiid-callback.php", window.location.href).toString();
+			const params = new URLSearchParams({
+				callback_type: callback_type,
+				state: state,
+				callback: callbackUrl,
+				img_require: imgRequire ? "true" : "false"
+			});
+
+			console.log(params);
+			// 🔹 print params ออกหน้า HTML
+			document.getElementById("paramsOutput").textContent =
+			`Raw params:\n${params.toString()}\n\n` +
+			`Object view:\n${JSON.stringify(Object.fromEntries(params), null, 2)}`;
+
+			// ✅ เปลี่ยน scheme/host ใหม่
+			const schemeUrl = `thaisysweb://readSmartCard?${params.toString()}`;
+
+			// ✅ intent:// สำหรับ Chrome Android + ระบุ package
+			const intentUrl =
+				`intent://readSmartCard?${params.toString()}#Intent;scheme=thaisysweb;package=${ANDROID_PACKAGE};end`;
+
+			const ua = navigator.userAgent || "";
+
+			const isAndroid = /Android/i.test(ua);
+
+			if (isAndroid) {
+				// ลอง intent ก่อน แล้ว fallback เป็น scheme
+				window.location.href = intentUrl;
+				setTimeout(() => { window.location.href = schemeUrl; }, 700);
+			} else {
+				alert("ตัวอย่างนี้รองรับ Android เป็นหลัก");
+			}
+		}
+	</script>
+</body>
+
+</html>
